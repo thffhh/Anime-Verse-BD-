@@ -1,6 +1,29 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
+import { auth } from '../services/firebase';
 
 export const AdminDashboard = () => {
+  const [logs, setLogs] = useState([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    fetchLogs();
+  }, []);
+
+  const fetchLogs = async () => {
+    try {
+      const token = await auth.currentUser?.getIdToken();
+      const response = await fetch(`${import.meta.env.VITE_API_URL}/logs`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      const data = await response.json();
+      setLogs(data);
+    } catch (error) {
+      console.error('Error fetching logs:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
   return (
     <div className="space-y-8">
       <header>
@@ -18,16 +41,25 @@ export const AdminDashboard = () => {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
         <div className="bg-gray-900 border border-gray-800 rounded-2xl p-6">
           <h3 className="font-bold mb-6 text-lg">System Logs</h3>
-          <div className="space-y-4">
-            {[1, 2, 3, 4].map((i) => (
-              <div key={i} className="flex items-center justify-between text-sm border-b border-gray-800 pb-3">
-                <div className="flex items-center space-x-3">
-                  <div className="w-2 h-2 bg-indigo-500 rounded-full"></div>
-                  <span className="text-gray-300">New user registration: user_{i}@gmail.com</span>
+          <div className="space-y-4 max-h-[300px] overflow-y-auto custom-scrollbar">
+            {logs.length === 0 ? (
+              <p className="text-gray-600 text-sm italic">No recent system logs.</p>
+            ) : (
+              logs.map((log) => (
+                <div key={log._id} className="flex items-center justify-between text-sm border-b border-gray-800 pb-3">
+                  <div className="flex items-center space-x-3">
+                    <div className={`w-2 h-2 rounded-full ${
+                      log.actionType === 'USER_CREATED' ? 'bg-green-500' :
+                      log.actionType === 'AI_ACTION' ? 'bg-indigo-500' : 'bg-gray-500'
+                    }`}></div>
+                    <span className="text-gray-300">
+                      {log.actionType}: {log.data?.email || log.data?.message || 'System action'}
+                    </span>
+                  </div>
+                  <span className="text-gray-500 text-xs">{new Date(log.timestamp).toLocaleTimeString()}</span>
                 </div>
-                <span className="text-gray-500 text-xs">2 mins ago</span>
-              </div>
-            ))}
+              ))
+            )}
           </div>
         </div>
 

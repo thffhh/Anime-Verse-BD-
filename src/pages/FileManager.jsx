@@ -1,14 +1,29 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Folder, File, Search, Upload, MoreVertical, FileVideo, FileImage, FileAudio, FileCode } from 'lucide-react';
+import { auth } from '../services/firebase';
 
 export const FileManager = () => {
-  const [files] = useState([
-    { name: 'branding_v1.png', type: 'image', size: '2.4 MB', date: '2024-05-01' },
-    { name: 'intro_video.mp4', type: 'video', size: '45.8 MB', date: '2024-05-02' },
-    { name: 'theme_engine.js', type: 'code', size: '12 KB', date: '2024-05-03' },
-    { name: 'user_agreement.pdf', type: 'doc', size: '1.1 MB', date: '2024-04-28' },
-    { name: 'podcast_01.mp3', type: 'audio', size: '15.2 MB', date: '2024-05-04' },
-  ]);
+  const [files, setFiles] = useState([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    fetchFiles();
+  }, []);
+
+  const fetchFiles = async () => {
+    try {
+      const token = await auth.currentUser?.getIdToken();
+      const response = await fetch(`${import.meta.env.VITE_API_URL}/files`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      const data = await response.json();
+      setFiles(data);
+    } catch (error) {
+      console.error('Error fetching files:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const getIcon = (type) => {
     switch(type) {
@@ -58,8 +73,8 @@ export const FileManager = () => {
               <span className="text-xs text-gray-600 group-hover:text-indigo-400 font-bold uppercase">Drop Files</span>
             </div>
 
-            {files.map((file, i) => (
-              <div key={i} className="bg-gray-950 border border-gray-800 rounded-xl p-4 hover:border-indigo-500/50 transition group relative">
+            {files.map((file) => (
+              <div key={file._id} className="bg-gray-950 border border-gray-800 rounded-xl p-4 hover:border-indigo-500/50 transition group relative">
                 <button className="absolute top-2 right-2 p-1 text-gray-700 hover:text-white opacity-0 group-hover:opacity-100 transition">
                   <MoreVertical size={16} />
                 </button>
@@ -69,7 +84,7 @@ export const FileManager = () => {
                 <h4 className="text-sm font-bold truncate mb-1">{file.name}</h4>
                 <div className="flex justify-between items-center">
                   <span className="text-[10px] text-gray-600">{file.size}</span>
-                  <span className="text-[10px] text-gray-600">{file.date}</span>
+                  <span className="text-[10px] text-gray-600">{new Date(file.createdAt).toLocaleDateString()}</span>
                 </div>
               </div>
             ))}

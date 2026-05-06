@@ -11,9 +11,30 @@ export const AuthProvider = ({ children }) => {
   const [isAdmin, setIsAdmin] = useState(false);
 
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, (user) => {
-      setUser(user);
-      setIsAdmin(user?.email === 'admin@gmail.com');
+    const unsubscribe = onAuthStateChanged(auth, async (user) => {
+      if (user) {
+        // Sync with backend and get role
+        try {
+          const token = await user.getIdToken();
+          const response = await fetch(`${import.meta.env.VITE_API_URL}/users/sync`, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': `Bearer ${token}`
+            }
+          });
+          const data = await response.json();
+          setIsAdmin(data.role === 'admin');
+          setUser({ ...user, role: data.role });
+        } catch (error) {
+          console.error('Error syncing user:', error);
+          setUser(user);
+          setIsAdmin(user.email === 'tauhidmb800@gmail.com');
+        }
+      } else {
+        setUser(null);
+        setIsAdmin(false);
+      }
       setLoading(false);
     });
 

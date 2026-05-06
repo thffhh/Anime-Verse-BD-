@@ -1,24 +1,45 @@
 import React, { useState } from 'react';
 import { Send, Sparkles, Terminal, Code, Cpu, Brain } from 'lucide-react';
+import { useAuth } from '../context/AuthContext';
+import { auth } from '../services/firebase';
 
 export const AIBrain = () => {
+  const { user, isAdmin } = useAuth();
   const [input, setInput] = useState('');
+  const [loading, setLoading] = useState(false);
   const [logs, setLogs] = useState([
-    { type: 'system', content: 'AI Brain Initialized. Awaiting instructions...', timestamp: '14:20:01' },
+    { type: 'system', content: 'AI Brain Initialized. Awaiting instructions...', timestamp: new Date().toLocaleTimeString() },
   ]);
 
-  const handleExecute = (e) => {
+  const handleExecute = async (e) => {
     e.preventDefault();
-    if (!input) return;
+    if (!input || loading) return;
 
-    const newLogs = [
-      ...logs,
-      { type: 'user', content: input, timestamp: new Date().toLocaleTimeString() },
-      { type: 'ai', content: `Processing request: "${input}"... Generating system update.`, timestamp: new Date().toLocaleTimeString() },
-      { type: 'ai', content: 'Update complete. Files modified: src/services/moderation.js, src/models/Log.js. Database schema migrated.', timestamp: new Date().toLocaleTimeString() }
-    ];
-    setLogs(newLogs);
+    const userMessage = input;
     setInput('');
+    setLoading(true);
+
+    setLogs(prev => [...prev, { type: 'user', content: userMessage, timestamp: new Date().toLocaleTimeString() }]);
+
+    try {
+      const token = await auth.currentUser?.getIdToken();
+      const response = await fetch(`${import.meta.env.VITE_API_URL}/ai/chat`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({
+          message: userMessage
+        })
+      });
+      const data = await response.json();
+      setLogs(prev => [...prev, { type: 'ai', content: data.response || data.error, timestamp: new Date().toLocaleTimeString() }]);
+    } catch (error) {
+      setLogs(prev => [...prev, { type: 'ai', content: 'Error: Could not connect to AI Brain.', timestamp: new Date().toLocaleTimeString() }]);
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (

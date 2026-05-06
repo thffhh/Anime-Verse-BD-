@@ -1,12 +1,29 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Megaphone, Plus, TrendingUp, Users, MousePointerClick, Eye } from 'lucide-react';
+import { auth } from '../services/firebase';
 
 export const AdsSystem = () => {
-  const [campaigns] = useState([
-    { id: 1, title: 'Summer Festival Boost', type: 'Banner', budget: '$500', status: 'Running', clicks: 1240, impressions: 45000 },
-    { id: 2, title: 'New Creator Highlight', type: 'Feed', budget: '$200', status: 'Paused', clicks: 850, impressions: 12000 },
-    { id: 3, title: 'Marketplace Flash Sale', type: 'Marketplace', budget: '$1000', status: 'Completed', clicks: 5600, impressions: 150000 },
-  ]);
+  const [campaigns, setCampaigns] = useState([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    fetchAds();
+  }, []);
+
+  const fetchAds = async () => {
+    try {
+      const token = await auth.currentUser?.getIdToken();
+      const response = await fetch(`${import.meta.env.VITE_API_URL}/ads`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      const data = await response.json();
+      setCampaigns(data);
+    } catch (error) {
+      console.error('Error fetching ads:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
 
   return (
     <div className="space-y-8">
@@ -52,10 +69,10 @@ export const AdsSystem = () => {
             </thead>
             <tbody className="divide-y divide-gray-800">
               {campaigns.map(camp => (
-                <tr key={camp.id} className="hover:bg-gray-800/20">
+                <tr key={camp._id} className="hover:bg-gray-800/20">
                   <td className="px-6 py-4 font-bold">{camp.title}</td>
                   <td className="px-6 py-4"><span className="text-xs bg-gray-800 px-2 py-1 rounded">{camp.type}</span></td>
-                  <td className="px-6 py-4 font-mono text-green-500">{camp.budget}</td>
+                  <td className="px-6 py-4 font-mono text-green-500">${camp.budget}</td>
                   <td className="px-6 py-4">
                     <span className={`px-2 py-1 rounded-full text-[10px] font-black uppercase ${
                       camp.status === 'Running' ? 'bg-green-500/10 text-green-500' :
