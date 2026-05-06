@@ -1,13 +1,29 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Search, Ban, UserCheck, Trash2, ShieldCheck } from 'lucide-react';
+import { auth } from '../services/firebase';
 
 export const UsersControl = () => {
-  const [users, setUsers] = useState([
-    { id: 1, email: 'user1@gmail.com', role: 'User', status: 'Active', joined: '2024-01-10' },
-    { id: 2, email: 'pro_creator@gmail.com', role: 'Creator', status: 'Active', joined: '2024-02-15' },
-    { id: 3, email: 'troll@hotmail.com', role: 'User', status: 'Banned', joined: '2024-03-01' },
-    { id: 4, email: 'admin@gmail.com', role: 'Admin', status: 'Active', joined: '2023-12-01' },
-  ]);
+  const [users, setUsers] = useState([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    fetchUsers();
+  }, []);
+
+  const fetchUsers = async () => {
+    try {
+      const token = await auth.currentUser?.getIdToken();
+      const response = await fetch(`${import.meta.env.VITE_API_URL}/users`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      const data = await response.json();
+      setUsers(data);
+    } catch (error) {
+      console.error('Error fetching users:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
 
   return (
     <div className="space-y-6">
@@ -39,25 +55,25 @@ export const UsersControl = () => {
           </thead>
           <tbody className="divide-y divide-gray-800">
             {users.map((user) => (
-              <tr key={user.id} className="hover:bg-gray-800/30 transition">
+              <tr key={user._id} className="hover:bg-gray-800/30 transition">
                 <td className="px-6 py-4">
                   <span className="font-medium">{user.email}</span>
                 </td>
                 <td className="px-6 py-4">
-                  <span className={`px-2 py-1 rounded text-xs font-bold ${
-                    user.role === 'Admin' ? 'bg-indigo-500/20 text-indigo-400' :
-                    user.role === 'Creator' ? 'bg-purple-500/20 text-purple-400' : 'bg-gray-800 text-gray-400'
+                  <span className={`px-2 py-1 rounded text-xs font-bold uppercase ${
+                    user.role === 'admin' ? 'bg-indigo-500/20 text-indigo-400' :
+                    user.role === 'creator' ? 'bg-purple-500/20 text-purple-400' : 'bg-gray-800 text-gray-400'
                   }`}>
                     {user.role}
                   </span>
                 </td>
                 <td className="px-6 py-4">
-                  <span className={`flex items-center space-x-1 ${user.status === 'Banned' ? 'text-red-500' : 'text-green-500'}`}>
+                  <span className={`flex items-center space-x-1 capitalize ${user.status === 'banned' ? 'text-red-500' : 'text-green-500'}`}>
                     <span className="w-1.5 h-1.5 rounded-full bg-current"></span>
                     <span className="text-sm font-bold">{user.status}</span>
                   </span>
                 </td>
-                <td className="px-6 py-4 text-sm text-gray-500">{user.joined}</td>
+                <td className="px-6 py-4 text-sm text-gray-500">{new Date(user.createdAt).toLocaleDateString()}</td>
                 <td className="px-6 py-4 text-right">
                   <div className="flex justify-end space-x-2">
                     {user.status === 'Active' ? (

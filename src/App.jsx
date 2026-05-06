@@ -10,6 +10,8 @@ import { UsersControl } from './pages/UsersControl';
 import { AIBrain } from './pages/AIBrain';
 import { AdsSystem } from './pages/AdsSystem';
 import { FileManager } from './pages/FileManager';
+import { Marketplace } from './pages/Marketplace';
+import { LiveControl } from './pages/LiveControl';
 
 const Placeholder = ({ title }) => (
   <div className="flex flex-col items-center justify-center h-full space-y-4">
@@ -40,9 +42,9 @@ function App() {
 
             {/* Other routes with placeholders */}
             <Route path="studios" element={<AdminLayout><Placeholder title="Studio Control" /></AdminLayout>} />
-            <Route path="live" element={<AdminLayout><Placeholder title="Live Systems" /></AdminLayout>} />
+            <Route path="live" element={<AdminLayout><LiveControl /></AdminLayout>} />
             <Route path="posts" element={<AdminLayout><Placeholder title="Content Registry" /></AdminLayout>} />
-            <Route path="marketplace" element={<AdminLayout><Placeholder title="Marketplace" /></AdminLayout>} />
+            <Route path="marketplace" element={<AdminLayout><Marketplace /></AdminLayout>} />
             <Route path="code" element={<AdminLayout><Placeholder title="Code Registry" /></AdminLayout>} />
             <Route path="reports" element={<AdminLayout><Placeholder title="System Reports" /></AdminLayout>} />
             <Route path="settings" element={<AdminLayout><Placeholder title="Global Settings" /></AdminLayout>} />
